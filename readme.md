@@ -17,6 +17,8 @@ A Flask-based web application for portfolio construction and optimisation. It co
 - **Interactive dashboard** with Plotly charts: normalised price history, correlation heatmap, efficient frontier, cumulative backtest returns, return distribution, and GA evolution curve
 - **In-memory caching** keyed by asset selection to avoid redundant downloads across pipeline steps
 
+<img width="1440" height="1224" alt="image" src="https://github.com/user-attachments/assets/0d8ce742-230e-462a-bb74-67e23ca14824" />
+
 ---
 
 ## Project Structure
