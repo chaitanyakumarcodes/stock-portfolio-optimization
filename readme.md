@@ -19,13 +19,23 @@ A Flask-based web application for portfolio construction and optimisation. It co
 
 <img width="1440" height="1224" alt="image" src="https://github.com/user-attachments/assets/0d8ce742-230e-462a-bb74-67e23ca14824" />
 
+### Overview
+
 <img width="1901" height="864" alt="image" src="https://github.com/user-attachments/assets/9b09bdbd-c7bb-4c31-8093-394733106306" />
+
+### Market Data
 
 <img width="1902" height="861" alt="image" src="https://github.com/user-attachments/assets/70d79ee4-6d73-40ab-a04f-58110a3747f8" />
 
+### Optimizer
+
 <img width="1892" height="863" alt="image" src="https://github.com/user-attachments/assets/6bfa96b6-4dc4-4a33-aa44-521bfc359383" />
 
+### Comparision
+
 <img width="1888" height="861" alt="image" src="https://github.com/user-attachments/assets/a567f6e8-b61d-4628-aa01-a12777fe1ee0" />
+
+### Risk Analysis
 
 <img width="1888" height="864" alt="image" src="https://github.com/user-attachments/assets/a696003f-7bdb-403a-9571-0aac667a33f6" />
 
