@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PortfolioAI — Evolutionary Optimiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+<style>
+/* ─── CSS Variables ─────────────────────────────────────────────────────── */
+:root {
+  --bg0:      #07090f;
+  --bg1:      #0c1018;
+  --bg2:      #111827;
+  --bg3:      #1a2332;
+  --brd:      #1e2d40;
+  --brd2:     #2a3d54;
+  --gold:     #f0a500;
+  --gold-dim: #7a5200;
+  --teal:     #00c9a7;
+  --blue:     #3b7dd8;
+  --grn:      #10b981;
+  --red:      #f43f5e;
+  --warn:     #f59e0b;
+  --txt:      #cdd6e0;
+  --txt2:     #6b8099;
+  --txt3:     #3d5166;
+  --ff-head:  'Syne', sans-serif;
+  --ff-mono:  'JetBrains Mono', monospace;
+  --ff-body:  'DM Sans', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg0);
+  color: var(--txt);
+  font-family: var(--ff-body);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── Top Bar ─────────────────────────────────────────────────────────────── */
+.topbar {
+  height: 52px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--brd);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: var(--ff-head);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo-diamond { color: var(--gold); font-size: 20px; }
+.logo-sub { font-size: 10px; font-weight: 400; color: var(--txt2); letter-spacing: 2px; text-transform: uppercase; font-family: var(--ff-mono); }
+.topbar-sep { width: 1px; height: 24px; background: var(--brd2); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); box-shadow: 0 0 8px var(--grn); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.live-label { font-family: var(--ff-mono); font-size: 10px; color: var(--grn); letter-spacing: 1px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.market-toggle { display: flex; background: var(--bg2); border: 1px solid var(--brd); border-radius: 6px; overflow: hidden; }
+.market-btn { padding: 5px 14px; font-family: var(--ff-mono); font-size: 11px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--txt2); transition: all .2s; letter-spacing: 1px; }
+.market-btn.active { background: var(--gold); color: #000; }
+
+/* ─── Body Layout ─────────────────────────────────────────────────────────── */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 270px;
+  background: var(--bg1);
+  border-right: 1px solid var(--brd);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--brd2); border-radius: 4px; }
+
+.sb-section { padding: 14px 16px; border-bottom: 1px solid var(--brd); }
+.sb-label { font-family: var(--ff-mono); font-size: 9px; font-weight: 600; color: var(--txt3); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+
+.stock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 200px; overflow-y: auto; }
+.stock-grid::-webkit-scrollbar { width: 3px; }
+.stock-grid::-webkit-scrollbar-thumb { background: var(--brd2); }
+.stock-chk { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; transition: all .15s; }
+.stock-chk:hover { border-color: var(--brd2); background: var(--bg2); }
+.stock-chk input[type=checkbox] { appearance: none; width: 13px; height: 13px; border: 1.5px solid var(--brd2); border-radius: 3px; cursor: pointer; flex-shrink: 0; transition: all .15s; }
+.stock-chk input[type=checkbox]:checked { background: var(--gold); border-color: var(--gold); background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='%23000' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-size: 9px; background-repeat: no-repeat; background-position: center; }
+.stock-chk label { font-size: 11px; font-family: var(--ff-mono); font-weight: 500; color: var(--txt); cursor: pointer; white-space: nowrap; }
+.stock-sel-all { font-family: var(--ff-mono); font-size: 9px; color: var(--gold); cursor: pointer; margin-bottom: 6px; letter-spacing: .5px; }
+.stock-sel-all:hover { text-decoration: underline; }
+
+.sb-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.sb-row:last-child { margin-bottom: 0; }
+.sb-row label { font-size: 11px; color: var(--txt2); font-family: var(--ff-mono); }
+.sb-select, .sb-input {
+  background: var(--bg2); border: 1px solid var(--brd); border-radius: 6px;
+  color: var(--txt); font-family: var(--ff-mono); font-size: 12px; padding: 7px 10px;
+  width: 100%; appearance: none; outline: none;
+  transition: border-color .2s;
+}
+.sb-select:focus, .sb-input:focus { border-color: var(--gold); }
+
+.range-wrap { position: relative; }
+.sb-range {
+  width: 100%; appearance: none; height: 3px;
+  background: linear-gradient(to right, var(--gold) var(--pct, 50%), var(--brd2) var(--pct, 50%));
+  border-radius: 3px; outline: none; cursor: pointer;
+}
+.sb-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg0); box-shadow: 0 0 6px rgba(240,165,0,.4); }
+.range-val { position: absolute; right: 0; top: -18px; font-family: var(--ff-mono); font-size: 10px; color: var(--gold); }
+
+/* ─── Action Buttons ─────────────────────────────────────────────────────── */
+.btn-block { width: 100%; padding: 9px 12px; border-radius: 6px; border: none; cursor: pointer; font-family: var(--ff-mono); font-size: 12px; font-weight: 600; letter-spacing: .5px; transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 6px; position: relative; overflow: hidden; }
+.btn-block:last-child { margin-bottom: 0; }
+.btn-fetch   { background: var(--bg3); color: var(--gold); border: 1px solid var(--gold-dim); }
+.btn-fetch:hover { background: var(--gold); color: #000; }
+.btn-predict { background: var(--bg3); color: var(--teal); border: 1px solid #005540; }
+.btn-predict:hover { background: var(--teal); color: #000; }
+.btn-opt     { background: var(--bg3); color: var(--blue); border: 1px solid #1e3d6e; }
+.btn-opt:hover { background: var(--blue); color: #fff; }
+.btn-compare { background: var(--gold); color: #000; border: 1px solid var(--gold); font-weight: 700; }
+.btn-compare:hover { background: #d49000; }
+.btn-block.loading { opacity: .6; pointer-events: none; }
+.btn-block.loading::after { content: ''; position: absolute; right: 12px; width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Main Content ────────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── Tab Navigation ─────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--brd);
+  padding: 0 20px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 12px 18px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  color: var(--txt2);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--txt); }
+.tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+.tab-badge { display: inline-block; background: var(--gold); color: #000; border-radius: 10px; font-size: 8px; padding: 1px 5px; margin-left: 5px; vertical-align: middle; }
+
+/* ─── Tab Panels ─────────────────────────────────────────────────────────── */
+.tab-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 18px 20px; }
+.tab-content::-webkit-scrollbar { width: 5px; }
+.tab-content::-webkit-scrollbar-thumb { background: var(--brd2); border-radius: 4px; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ─── Cards ──────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--brd);
+  border-radius: 10px;
+  padding: 16px;
+}
+.card-title {
+  font-family: var(--ff-head);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+
+/* ─── Metric Cards ────────────────────────────────────────────────────────── */
+.metric-card {
+  background: var(--bg2);
+  border: 1px solid var(--brd);
+  border-radius: 10px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent, var(--gold)); }
+.metric-label { font-family: var(--ff-mono); font-size: 9px; color: var(--txt2); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+.metric-value { font-family: var(--ff-mono); font-size: 22px; font-weight: 600; color: var(--txt); }
+.metric-sub { font-family: var(--ff-mono); font-size: 10px; color: var(--txt2); margin-top: 4px; }
+.metric-card.gold { --accent: var(--gold); }
+.metric-card.teal { --accent: var(--teal); }
+.metric-card.blue { --accent: var(--blue); }
+.metric-card.grn  { --accent: var(--grn); }
+.metric-card.red  { --accent: var(--red); }
+.val-pos { color: var(--grn) !important; }
+.val-neg { color: var(--red) !important; }
+
+/* ─── Empty State ─────────────────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  gap: 14px;
+  opacity: .5;
+}
+.empty-icon { font-size: 40px; }
+.empty-title { font-family: var(--ff-head); font-size: 16px; font-weight: 600; color: var(--txt2); }
+.empty-sub { font-family: var(--ff-mono); font-size: 11px; color: var(--txt3); text-align: center; max-width: 300px; line-height: 1.6; }
+
+/* ─── Alert/Status ────────────────────────────────────────────────────────── */
+.alert { padding: 10px 14px; border-radius: 7px; font-family: var(--ff-mono); font-size: 11px; margin-bottom: 12px; border-left: 3px solid; display: none; }
+.alert.error { background: rgba(244,63,94,.1); border-color: var(--red); color: var(--red); }
+.alert.success { background: rgba(16,185,129,.1); border-color: var(--grn); color: var(--grn); }
+.alert.info { background: rgba(59,125,216,.1); border-color: var(--blue); color: #7ab3ff; }
+.alert.show { display: block; }
+
+/* ─── Table ───────────────────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { border-bottom: 1px solid var(--brd2); }
+th { font-family: var(--ff-mono); font-size: 9px; font-weight: 600; color: var(--txt3); letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 12px; text-align: right; }
+th:first-child { text-align: left; }
+td { font-family: var(--ff-mono); font-size: 12px; color: var(--txt); padding: 9px 12px; text-align: right; border-bottom: 1px solid rgba(30,45,64,.5); }
+td:first-child { text-align: left; color: var(--txt2); }
+tbody tr:hover td { background: var(--bg3); }
+.winner { color: var(--gold) !important; font-weight: 600; }
+
+/* ─── Allocation Bars ─────────────────────────────────────────────────────── */
+.alloc-list { display: flex; flex-direction: column; gap: 7px; }
+.alloc-item { display: flex; align-items: center; gap: 10px; }
+.alloc-ticker { font-family: var(--ff-mono); font-size: 11px; color: var(--txt2); min-width: 90px; }
+.alloc-bar-wrap { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.alloc-bar { height: 100%; border-radius: 3px; background: var(--gold); transition: width .5s ease; }
+.alloc-pct { font-family: var(--ff-mono); font-size: 11px; color: var(--txt); min-width: 45px; text-align: right; }
+
+/* ─── Progress Steps ─────────────────────────────────────────────────────── */
+.steps { display: flex; gap: 0; margin-bottom: 16px; }
+.step { flex: 1; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--brd); font-family: var(--ff-mono); font-size: 10px; color: var(--txt3); display: flex; align-items: center; gap: 7px; }
+.step:first-child { border-radius: 7px 0 0 7px; }
+.step:last-child  { border-radius: 0 7px 7px 0; }
+.step + .step { border-left: none; }
+.step.done  { color: var(--grn); border-color: #0d4030; background: rgba(16,185,129,.05); }
+.step.active { color: var(--gold); border-color: var(--gold-dim); background: rgba(240,165,0,.05); }
+.step-num { width: 18px; height: 18px; border-radius: 50%; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; }
+.step.done  .step-num { background: var(--grn); color: #000; }
+.step.active .step-num { background: var(--gold); color: #000; }
+
+/* ─── Chart Containers ────────────────────────────────────────────────────── */
+.chart-box { background: var(--bg2); border: 1px solid var(--brd); border-radius: 10px; overflow: hidden; }
+.chart-header { padding: 12px 16px; border-bottom: 1px solid var(--brd); display: flex; align-items: center; justify-content: space-between; }
+.chart-header-title { font-family: var(--ff-mono); font-size: 11px; font-weight: 600; color: var(--txt2); letter-spacing: 1px; text-transform: uppercase; }
+.chart-body { padding: 8px; }
+
+/* ─── Portfolio Selector Pills ────────────────────────────────────────────── */
+.port-pills { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.port-pill { padding: 6px 14px; border-radius: 20px; font-family: var(--ff-mono); font-size: 11px; border: 1px solid var(--brd); color: var(--txt2); cursor: pointer; transition: all .2s; }
+.port-pill:hover { border-color: var(--gold); color: var(--gold); }
+.port-pill.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+
+/* ─── Scrollbar ───────────────────────────────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: var(--brd2) transparent; }
+
+/* ─── Tooltip tag ─────────────────────────────────────────────────────────── */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-family: var(--ff-mono); font-size: 10px; font-weight: 600; }
+.tag-gold { background: rgba(240,165,0,.15); color: var(--gold); }
+.tag-teal { background: rgba(0,201,167,.15); color: var(--teal); }
+.tag-blue { background: rgba(59,125,216,.15); color: var(--blue); }
+.tag-grn  { background: rgba(16,185,129,.15); color: var(--grn); }
+</style>
+</head>
+<body>
+
+<!-- ─── Top Bar ─────────────────────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="logo">
+    <span class="logo-diamond">◆</span>
+    <div>
+      <div>PortfolioAI</div>
+      <div class="logo-sub">Evolutionary Optimiser</div>
+    </div>
+  </div>
+  <div class="topbar-sep"></div>
+  <div style="display:flex;align-items:center;gap:6px">
+    <div class="live-dot"></div>
+    <span class="live-label">LIVE</span>
+  </div>
+  <div class="topbar-right">
+    <div class="market-toggle">
+      <button class="market-btn active" id="mktIN" onclick="setMarket('IN')">🇮🇳 NSE</button>
+      <button class="market-btn" id="mktUS" onclick="setMarket('US')">🇺🇸 NYSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Layout ──────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+<!-- ─── Sidebar ─────────────────────────────────────────────────────────── -->
+<div class="sidebar">
+
+  <!-- Stocks -->
+  <div class="sb-section">
+    <div class="sb-label">Select Assets</div>
+    <div class="stock-sel-all" onclick="selectAll()">Select All &nbsp;·&nbsp; <span onclick="clearAll(event)">Clear</span></div>
+    <div class="stock-grid" id="stockGrid"></div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="sb-section">
+    <div class="sb-label">Data Parameters</div>
+    <div class="sb-row">
+      <label>Period</label>
+      <select class="sb-select" id="period">
+        <option value="1y">1 Year</option>
+        <option value="2y" selected>2 Years</option>
+        <option value="3y">3 Years</option>
+        <option value="5y">5 Years</option>
+      </select>
+    </div>
+    <div class="sb-row">
+      <label>Return Prediction</label>
+      <select class="sb-select" id="predMethod">
+        <option value="xgboost">XGBoost (ML)</option>
+        <option value="linear">Ridge Regression</option>
+        <option value="historical">Historical Mean</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Algorithm -->
+  <div class="sb-section">
+    <div class="sb-label">Optimisation</div>
+    <div class="sb-row">
+      <label>Algorithm</label>
+      <select class="sb-select" id="algorithm">
+        <option value="nsga2">NSGA-II (Pareto)</option>
+        <option value="ga">Genetic Algorithm</option>
+        <option value="mvo">Mean-Variance (MVO)</option>
+        <option value="random">Random Sampling</option>
+      </select>
+    </div>
+    <div class="sb-row">
+      <label>Population Size <span class="range-val" id="popVal">100</span></label>
+      <div class="range-wrap">
+        <input type="range" class="sb-range" id="popSize" min="50" max="300" step="10" value="100"
+          oninput="document.getElementById('popVal').textContent=this.value;updateRangeStyle(this)">
+      </div>
+    </div>
+    <div class="sb-row">
+      <label>Generations <span class="range-val" id="genVal">150</span></label>
+      <div class="range-wrap">
+        <input type="range" class="sb-range" id="nGen" min="50" max="400" step="25" value="150"
+          oninput="document.getElementById('genVal').textContent=this.value;updateRangeStyle(this)">
+      </div>
+    </div>
+    <div class="sb-row" style="margin-top:6px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="usePred" checked style="appearance:none;width:14px;height:14px;border:1.5px solid var(--brd2);border-radius:3px;cursor:pointer;flex-shrink:0;transition:all .15s;" onchange="this.style.background=this.checked?'var(--gold)':'';this.style.borderColor=this.checked?'var(--gold)':'var(--brd2)'">
+        Use ML Predictions
+      </label>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="sb-section">
+    <div class="sb-label">Pipeline</div>
+    <button class="btn-block btn-fetch" id="btnFetch" onclick="fetchData()">
+      ↓ &nbsp;Fetch Market Data
+    </button>
+    <button class="btn-block btn-predict" id="btnPredict" onclick="predictReturns()">
+      ⊕ &nbsp;Predict Returns
+    </button>
+    <button class="btn-block btn-opt" id="btnOpt" onclick="runOptimize()">
+      ∿ &nbsp;Run Optimiser
+    </button>
+    <button class="btn-block btn-compare" id="btnCompare" onclick="runCompare()">
+      ≋ &nbsp;Full Comparison
+    </button>
+  </div>
+
+  <!-- Status -->
+  <div class="sb-section" style="border-bottom:none">
+    <div class="sb-label">Status</div>
+    <div id="statusLog" style="font-family:var(--ff-mono);font-size:10px;color:var(--txt2);line-height:1.8;max-height:100px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ─── Main Area ─────────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+    <button class="tab-btn" onclick="showTab('data')">Market Data</button>
+    <button class="tab-btn" onclick="showTab('optimizer')">Optimizer<span id="optBadge" class="tab-badge" style="display:none">✓</span></button>
+    <button class="tab-btn" onclick="showTab('compare')">Comparison<span id="cmpBadge" class="tab-badge" style="display:none">✓</span></button>
+    <button class="tab-btn" onclick="showTab('risk')">Risk Analysis</button>
+  </div>
+
+  <div class="tab-content">
+    <div id="alert-global" class="alert"></div>
+
+    <!-- ─── Overview Panel ─────────────────────────────────────────────── -->
+    <div class="panel active" id="panel-overview">
+      <div id="empty-overview" class="empty-state">
+        <div class="empty-icon">◆</div>
+        <div class="empty-title">Ready to Optimise</div>
+        <div class="empty-sub">Select assets from the sidebar → Fetch Data → Predict Returns → Run Optimiser</div>
+      </div>
+      <div id="overview-content" style="display:none">
+        <!-- Steps -->
+        <div class="steps" id="pipelineSteps">
+          <div class="step" id="step1"><div class="step-num">1</div> Fetch Data</div>
+          <div class="step" id="step2"><div class="step-num">2</div> Predict Returns</div>
+          <div class="step" id="step3"><div class="step-num">3</div> Optimise</div>
+          <div class="step" id="step4"><div class="step-num">4</div> Compare</div>
+        </div>
+        <!-- Summary metrics -->
+        <div class="grid-4" id="summaryCards"></div>
+        <!-- Asset overview table -->
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Asset Overview</div>
+          <div class="tbl-wrap"><table id="assetTable">
+            <thead><tr>
+              <th>Ticker</th><th>Hist. Return</th><th>ML Return</th><th>Volatility</th><th>Sharpe (Solo)</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Data Panel ─────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-data">
+      <div id="empty-data" class="empty-state">
+        <div class="empty-icon">📈</div>
+        <div class="empty-title">No Data Loaded</div>
+        <div class="empty-sub">Fetch market data first</div>
+      </div>
+      <div id="data-content" style="display:none">
+        <div class="chart-box" style="margin-bottom:14px">
+          <div class="chart-header">
+            <span class="chart-header-title">Normalised Price History (Rebased=100)</span>
+            <span class="tag tag-gold" id="dataPeriodTag">—</span>
+          </div>
+          <div class="chart-body"><div id="priceChart" style="height:320px"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-box">
+            <div class="chart-header"><span class="chart-header-title">Correlation Matrix</span></div>
+            <div class="chart-body"><div id="corrChart" style="height:280px"></div></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-header"><span class="chart-header-title">Return vs Volatility (Individual)</span></div>
+            <div class="chart-body"><div id="retVolChart" style="height:280px"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Optimizer Panel ────────────────────────────────────────────── -->
+    <div class="panel" id="panel-optimizer">
+      <div id="empty-opt" class="empty-state">
+        <div class="empty-icon">∿</div>
+        <div class="empty-title">Run the Optimiser</div>
+        <div class="empty-sub">Execute an optimisation algorithm to generate the efficient frontier and optimal allocations</div>
+      </div>
+      <div id="opt-content" style="display:none">
+        <div class="chart-box" style="margin-bottom:14px">
+          <div class="chart-header">
+            <span class="chart-header-title">Efficient Frontier / Pareto Front</span>
+            <span class="tag tag-teal" id="optAlgoTag">—</span>
+          </div>
+          <div class="chart-body"><div id="frontierChart" style="height:380px"></div></div>
+        </div>
+        <div class="grid-2">
+          <!-- Portfolio type selector -->
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Recommended Portfolios</div>
+            <div class="port-pills" id="portPills">
+              <div class="port-pill active" onclick="selectPortfolio('conservative',this)">🛡 Conservative</div>
+              <div class="port-pill" onclick="selectPortfolio('balanced',this)">⚖ Balanced</div>
+              <div class="port-pill" onclick="selectPortfolio('aggressive',this)">🚀 Aggressive</div>
+            </div>
+            <div id="portMetrics"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Portfolio Allocation</div>
+            <div id="allocPie" style="height:200px"></div>
+            <div id="allocBars" class="alloc-list" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Comparison Panel ───────────────────────────────────────────── -->
+    <div class="panel" id="panel-compare">
+      <div id="empty-cmp" class="empty-state">
+        <div class="empty-icon">≋</div>
+        <div class="empty-title">Run Full Comparison</div>
+        <div class="empty-sub">Click "Full Comparison" to benchmark NSGA-II vs GA vs MVO vs Random Sampling</div>
+      </div>
+      <div id="cmp-content" style="display:none">
+        <div class="chart-box" style="margin-bottom:14px">
+          <div class="chart-header"><span class="chart-header-title">Efficient Frontier — All Methods</span></div>
+          <div class="chart-body"><div id="cmpFrontierChart" style="height:360px"></div></div>
+        </div>
+        <div class="chart-box" style="margin-bottom:14px">
+          <div class="chart-header"><span class="chart-header-title">Performance Metrics Comparison</span></div>
+          <div class="chart-body"><div id="cmpBarChart" style="height:260px"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Head-to-Head Results</div>
+          <div class="tbl-wrap"><table id="cmpTable">
+            <thead><tr>
+              <th>Method</th><th>Ann. Return</th><th>Volatility</th>
+              <th>Sharpe</th><th>Sortino</th><th>Max DD</th>
+              <th>VaR 95%</th><th>Win Rate</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Risk Panel ─────────────────────────────────────────────────── -->
+    <div class="panel" id="panel-risk">
+      <div id="empty-risk" class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">Risk Analysis</div>
+        <div class="empty-sub">Run the optimiser first to access backtest & risk metrics</div>
+      </div>
+      <div id="risk-content" style="display:none">
+        <div class="grid-4" id="riskCards"></div>
+        <div class="chart-box" style="margin-bottom:14px">
+          <div class="chart-header"><span class="chart-header-title">Cumulative Returns (Backtest)</span></div>
+          <div class="chart-body"><div id="cumRetChart" style="height:300px"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-box">
+            <div class="chart-header"><span class="chart-header-title">Daily Return Distribution</span></div>
+            <div class="chart-body"><div id="retDistChart" style="height:240px"></div></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-header"><span class="chart-header-title">GA Evolution Curve</span></div>
+            <div class="chart-body"><div id="evolChart" style="height:240px"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-content -->
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════════════ */
+const S = {
+  market: 'IN',
+  cacheKey: null,
+  tickers: [],
+  prices: {},
+  histReturns: {},
+  predReturns: {},
+  modelScores: {},
+  vols: {},
+  rf: 0.065,
+  optResult: null,
+  cmpResult: null,
+  portfolios: { conservative: null, balanced: null, aggressive: null },
+  selectedPort: 'conservative',
+  activeTab: 'overview',
+};
+
+/* ── Plotly dark theme ─────────────────────────────────────────── */
+const PLY = {
+  paper_bgcolor: 'rgba(0,0,0,0)',
+  plot_bgcolor:  'rgba(0,0,0,0)',
+  font: { family: "'JetBrains Mono',monospace", color: '#6b8099', size: 11 },
+  margin: { t: 28, r: 20, b: 52, l: 58 },
+  xaxis: { gridcolor: '#1a2332', zerolinecolor: '#1e2d40', tickfont: { size: 10 } },
+  yaxis: { gridcolor: '#1a2332', zerolinecolor: '#1e2d40', tickfont: { size: 10 } },
+  legend: { bgcolor: 'rgba(0,0,0,0)', font: { size: 10 } },
+  hoverlabel: { bgcolor: '#1a2332', bordercolor: '#2a3d54', font: { family: "'JetBrains Mono'", size: 11 } },
+};
+
+const COLORS = ['#f0a500','#00c9a7','#3b7dd8','#f43f5e','#a78bfa','#34d399','#fb923c','#38bdf8','#e879f9','#a3e635'];
+
+/* ════════════════════════════════════════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════════════════════════════════════ */
+function showTab(t) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + t).classList.add('active');
+  event && event.target.classList.add('active');
+  S.activeTab = t;
+}
+
+function log(msg, type='info') {
+  const el = document.getElementById('statusLog');
+  const ts = new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const color = type === 'ok' ? 'var(--grn)' : type === 'err' ? 'var(--red)' : 'var(--txt2)';
+  el.innerHTML += `<div style="color:${color}">${ts} ${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function showAlert(msg, type='error') {
+  const el = document.getElementById('alert-global');
+  el.textContent = msg;
+  el.className = 'alert ' + type + ' show';
+  setTimeout(() => el.classList.remove('show'), 8000);
+}
+
+function setLoading(btnId, on) {
+  document.getElementById(btnId).classList.toggle('loading', on);
+}
+
+function setStep(n, state) {
+  const el = document.getElementById('step' + n);
+  el.classList.remove('done','active');
+  if (state) el.classList.add(state);
+}
+
+function updateRangeStyle(el) {
+  const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+function fmt(v, isPercent=true, decimals=2) {
+  if (v == null || isNaN(v)) return '—';
+  return isPercent ? (v * 100).toFixed(decimals) + '%' : v.toFixed(decimals);
+}
+
+function fmtColour(v, invert=false) {
+  const pos = invert ? v < 0 : v > 0;
+  return pos ? `<span class="val-pos">${fmt(v)}</span>` : `<span class="val-neg">${fmt(v)}</span>`;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   MARKET / STOCK GRID
+═══════════════════════════════════════════════════════════════════ */
+function setMarket(m) {
+  S.market = m;
+  ['IN','US'].forEach(k => document.getElementById('mkt'+k).classList.toggle('active', k===m));
+  loadStocks();
+}
+
+function loadStocks() {
+  fetch('/api/stocks').then(r => r.json()).then(data => {
+    const list = S.market === 'IN' ? data.indian : data.us;
+    const grid = document.getElementById('stockGrid');
+    grid.innerHTML = list.map(t => `
+      <label class="stock-chk">
+        <input type="checkbox" value="${t}" onchange="onStockChange()">
+        <label>${t}</label>
+      </label>`).join('');
+    // Pre-select first 6
+    grid.querySelectorAll('input').forEach((cb,i) => { if(i<6) cb.checked=true; });
+  });
+}
+
+function onStockChange() { /* live validation if needed */ }
+
+function getSelectedTickers() {
+  return [...document.querySelectorAll('#stockGrid input:checked')].map(cb => cb.value);
+}
+
+function selectAll() { document.querySelectorAll('#stockGrid input').forEach(cb => cb.checked = true); }
+function clearAll(e) { e.stopPropagation(); document.querySelectorAll('#stockGrid input').forEach(cb => cb.checked = false); }
+
+/* ════════════════════════════════════════════════════════════════════
+   API CALLS
+═══════════════════════════════════════════════════════════════════ */
+async function api(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+/* ── 1. Fetch Data ─────────────────────────────────────────────── */
+async function fetchData() {
+  const tickers = getSelectedTickers();
+  if (tickers.length < 2) { showAlert('Select at least 2 assets.'); return; }
+
+  setLoading('btnFetch', true);
+  log('Fetching price data…');
+  setStep(1, 'active');
+
+  const data = await api('/api/fetch-data', {
+    tickers, market: S.market, period: document.getElementById('period').value,
+  });
+
+  setLoading('btnFetch', false);
+
+  if (data.error) { showAlert(data.error); log(data.error, 'err'); setStep(1,''); return; }
+
+  S.cacheKey    = data.cache_key;
+  S.tickers     = data.tickers;
+  S.prices      = data.price_history;
+  S.histReturns = data.hist_returns;
+  S.vols        = data.volatilities;
+  S.rf          = data.rf;
+
+  setStep(1, 'done'); setStep(2, 'active');
+  log(`Loaded ${S.tickers.length} assets · ${data.n_days} trading days`, 'ok');
+
+  // Show overview
+  document.getElementById('empty-overview').style.display = 'none';
+  document.getElementById('overview-content').style.display = 'block';
+  document.getElementById('dataPeriodTag').textContent = document.getElementById('period').value;
+
+  renderAssetTable();
+  renderDataCharts(data);
+  document.getElementById('empty-data').style.display = 'none';
+  document.getElementById('data-content').style.display = 'block';
+}
+
+/* ── 2. Predict Returns ────────────────────────────────────────── */
+async function predictReturns() {
+  if (!S.cacheKey) { showAlert('Fetch data first.'); return; }
+
+  const method = document.getElementById('predMethod').value;
+  if (method === 'historical') {
+    S.predReturns = S.histReturns;
+    setStep(2, 'done'); setStep(3, 'active');
+    log('Using historical returns (no ML)', 'ok');
+    renderAssetTable(); return;
+  }
+
+  setLoading('btnPredict', true);
+  log(`Running ${method.toUpperCase()} prediction…`);
+
+  const data = await api('/api/predict-returns', { cache_key: S.cacheKey, method });
+
+  setLoading('btnPredict', false);
+  if (data.error) { showAlert(data.error); log(data.error, 'err'); return; }
+
+  S.predReturns = data.predicted_returns;
+  S.modelScores = data.model_scores || {};
+  setStep(2, 'done'); setStep(3, 'active');
+  log(`ML prediction done (${method})`, 'ok');
+  renderAssetTable();
+}
+
+/* ── 3. Run Optimiser ─────────────────────────────────────────── */
+async function runOptimize() {
+  if (!S.cacheKey) { showAlert('Fetch data first.'); return; }
+
+  const algo = document.getElementById('algorithm').value;
+  setLoading('btnOpt', true);
+  log(`Running ${algo.toUpperCase()}… (may take 15-60s)`);
+
+  const data = await api('/api/optimize', {
+    cache_key:     S.cacheKey,
+    algorithm:     algo,
+    use_predicted: document.getElementById('usePred').checked,
+    pop_size:      parseInt(document.getElementById('popSize').value),
+    n_gen:         parseInt(document.getElementById('nGen').value),
+  });
+
+  setLoading('btnOpt', false);
+  if (data.error) { showAlert(data.error); log(data.error, 'err'); return; }
+
+  S.optResult = data;
+  setStep(3, 'done'); setStep(4, 'active');
+  log(`Optimisation complete · ${(data.portfolios||data.frontier||[]).length || 1} solutions`, 'ok');
+
+  document.getElementById('empty-opt').style.display = 'none';
+  document.getElementById('opt-content').style.display = 'block';
+  document.getElementById('optAlgoTag').textContent = data.method || algo.toUpperCase();
+  document.getElementById('optBadge').style.display = 'inline';
+
+  renderFrontierChart(data);
+  buildPortfolioSuggestions(data);
+  selectPortfolio('conservative', document.querySelector('.port-pill'));
+  fetchAndRenderRisk(null);
+}
+
+/* ── 4. Full Comparison ────────────────────────────────────────── */
+async function runCompare() {
+  if (!S.cacheKey) { showAlert('Fetch data first.'); return; }
+
+  setLoading('btnCompare', true);
+  log('Running full comparison… (may take 1-2 min)');
+
+  const data = await api('/api/compare', { cache_key: S.cacheKey });
+
+  setLoading('btnCompare', false);
+  if (data.error) { showAlert(data.error); log(data.error, 'err'); return; }
+
+  S.cmpResult = data;
+  setStep(4, 'done');
+  log('Full comparison complete', 'ok');
+
+  document.getElementById('empty-cmp').style.display = 'none';
+  document.getElementById('cmp-content').style.display = 'block';
+  document.getElementById('cmpBadge').style.display = 'inline';
+
+  renderCompareCharts(data);
+  renderCompareTable(data);
+  showTab('compare');
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   CHARTS
+═══════════════════════════════════════════════════════════════════ */
+
+/* ── Asset Table ───────────────────────────────────────────────── */
+function renderAssetTable() {
+  const tbody = document.querySelector('#assetTable tbody');
+  tbody.innerHTML = S.tickers.map(t => {
+    const hr = S.histReturns[t]; const pr = S.predReturns[t]; const v = S.vols[t];
+    const sharpe = hr != null && v ? ((hr - S.rf) / v).toFixed(2) : '—';
+    const prHtml = pr != null ? fmtColour(pr) : '<span style="color:var(--txt3)">—</span>';
+    return `<tr>
+      <td><span style="color:var(--gold);font-weight:600">${t}</span></td>
+      <td>${fmtColour(hr)}</td>
+      <td>${prHtml}</td>
+      <td>${fmt(v)}</td>
+      <td style="color:${sharpe>1?'var(--grn)':sharpe<0?'var(--red)':'var(--txt)'}">${sharpe}</td>
+    </tr>`;
+  }).join('');
+
+  // Summary cards
+  const nAssets = S.tickers.length;
+  const avgRet  = Object.values(S.histReturns).reduce((a,b)=>a+b,0) / nAssets;
+  const avgVol  = Object.values(S.vols).reduce((a,b)=>a+b,0) / nAssets;
+  document.getElementById('summaryCards').innerHTML = `
+    <div class="metric-card gold"><div class="metric-label">Assets</div><div class="metric-value">${nAssets}</div><div class="metric-sub">Selected</div></div>
+    <div class="metric-card teal"><div class="metric-label">Avg. Return</div><div class="metric-value ${avgRet>0?'val-pos':'val-neg'}">${fmt(avgRet)}</div><div class="metric-sub">Annualised</div></div>
+    <div class="metric-card blue"><div class="metric-label">Avg. Volatility</div><div class="metric-value">${fmt(avgVol)}</div><div class="metric-sub">Annualised</div></div>
+    <div class="metric-card grn"><div class="metric-label">Market</div><div class="metric-value" style="font-size:14px">${S.market==='IN'?'🇮🇳 NSE':'🇺🇸 NYSE'}</div><div class="metric-sub">RF = ${fmt(S.rf)}</div></div>
+  `;
+}
+
+/* ── Data Charts ───────────────────────────────────────────────── */
+function renderDataCharts(data) {
+  // 1. Normalised price chart
+  const priceTraces = S.tickers.map((t, i) => {
+    const ph = data.price_history[t];
+    if (!ph) return null;
+    const base = ph.values[0];
+    return { x: ph.dates, y: ph.values.map(v => (v / base) * 100),
+             name: t, type: 'scatter', mode: 'lines',
+             line: { color: COLORS[i % COLORS.length], width: 1.5 },
+             hovertemplate: `<b>${t}</b><br>%{x}<br>%{y:.1f}<extra></extra>` };
+  }).filter(Boolean);
+
+  Plotly.newPlot('priceChart', priceTraces, {
+    ...PLY, margin: { t: 10, r: 20, b: 44, l: 54 },
+    yaxis: { ...PLY.yaxis, title: { text: 'Rebased (100)', font: { size: 10 } } },
+    xaxis: { ...PLY.xaxis, title: { text: '' } },
+  }, { responsive: true, displayModeBar: false });
+
+  // 2. Correlation heatmap
+  const corr = data.correlation;
+  const tks  = Object.keys(corr);
+  const z    = tks.map(r => tks.map(c => corr[r][c]));
+  Plotly.newPlot('corrChart', [{
+    type: 'heatmap', z, x: tks, y: tks,
+    colorscale: [['0','#f43f5e'],['0.5','#1a2332'],['1','#00c9a7']],
+    zmin: -1, zmax: 1, showscale: true,
+    hovertemplate: '<b>%{y} × %{x}</b><br>ρ = %{z:.2f}<extra></extra>',
+  }], {
+    ...PLY, margin: { t: 10, r: 20, b: 60, l: 60 },
+    xaxis: { tickfont: { size: 9 }, tickangle: -40 },
+    yaxis: { tickfont: { size: 9 } },
+  }, { responsive: true, displayModeBar: false });
+
+  // 3. Return vs Volatility scatter
+  Plotly.newPlot('retVolChart', [{
+    x: S.tickers.map(t => (S.vols[t]||0) * 100),
+    y: S.tickers.map(t => (S.histReturns[t]||0) * 100),
+    text: S.tickers,
+    mode: 'markers+text', type: 'scatter',
+    textposition: 'top center',
+    textfont: { size: 10 },
+    marker: { color: COLORS.slice(0, S.tickers.length), size: 10 },
+    hovertemplate: '<b>%{text}</b><br>Vol: %{x:.1f}%<br>Ret: %{y:.1f}%<extra></extra>',
+  }], {
+    ...PLY, margin: { t: 10, r: 20, b: 50, l: 60 },
+    xaxis: { ...PLY.xaxis, title: { text: 'Volatility (%)', font: { size: 10 } } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Return (%)',     font: { size: 10 } } },
+  }, { responsive: true, displayModeBar: false });
+}
+
+/* ── Efficient Frontier ────────────────────────────────────────── */
+function renderFrontierChart(data) {
+  const traces = [];
+  const portfolios = data.portfolios || [];
+
+  if (portfolios.length > 0) {
+    const risks   = portfolios.map(p => p.risk   * 100);
+    const rets    = portfolios.map(p => p.return  * 100);
+    const sharpes = portfolios.map(p => p.sharpe);
+    const hover   = portfolios.map(p => {
+      const alloc = (p.allocation || {});
+      const top3  = Object.entries(alloc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k}: ${(v*100).toFixed(1)}%`).join('<br>');
+      return `Risk: ${(p.risk*100).toFixed(1)}%<br>Return: ${(p.return*100).toFixed(1)}%<br>Sharpe: ${p.sharpe.toFixed(2)}<br><br>${top3}`;
+    });
+
+    traces.push({
+      x: risks, y: rets, mode: 'markers', type: 'scatter', name: data.method || 'Pareto',
+      marker: { color: sharpes, colorscale: [[0,'#f43f5e'],[0.5,'#f0a500'],[1,'#00c9a7']],
+                size: 7, opacity: 0.85, showscale: true,
+                colorbar: { title: 'Sharpe', len: 0.6, thickness: 12, tickfont: { size: 9 } } },
+      hovertemplate: '%{text}<extra></extra>', text: hover,
+    });
+  }
+
+  // MVO frontier overlay if available
+  if (data.method === 'Mean-Variance' && data.portfolios) {
+    traces[0].mode = 'lines+markers';
+    traces[0].line = { color: '#3b7dd8', width: 1.5 };
+  }
+
+  // Special portfolios
+  const pts = S.portfolios;
+  if (pts.conservative && pts.balanced && pts.aggressive) {
+    traces.push({
+      x: [pts.conservative,pts.balanced,pts.aggressive].map(p=>p.risk*100),
+      y: [pts.conservative,pts.balanced,pts.aggressive].map(p=>p.return*100),
+      text: ['🛡 Conservative','⚖ Balanced','🚀 Aggressive'],
+      mode: 'markers+text', type: 'scatter', name: 'Suggested',
+      textposition: 'top center', textfont: { size: 10, color: '#fff' },
+      marker: { color: ['#10b981','#f0a500','#f43f5e'], size: 14, symbol: 'star',
+                line: { color: '#fff', width: 1.5 } },
+      hovertemplate: '<b>%{text}</b><br>Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>',
+    });
+  }
+
+  Plotly.newPlot('frontierChart', traces, {
+    ...PLY,
+    xaxis: { ...PLY.xaxis, title: { text: 'Annualised Risk / Volatility (%)', font: { size: 11 } } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Annualised Return (%)',            font: { size: 11 } } },
+  }, { responsive: true, displayModeBar: false });
+}
+
+/* ── Portfolio Suggestions ─────────────────────────────────────── */
+function buildPortfolioSuggestions(data) {
+  const ps = data.portfolios || [];
+  if (!ps.length) return;
+
+  const sorted = [...ps].sort((a,b) => a.risk - b.risk);
+  const n = sorted.length;
+  S.portfolios.conservative = sorted[Math.floor(n * 0.05)];
+  S.portfolios.balanced     = sorted[Math.floor(n * 0.50)];
+  S.portfolios.aggressive   = sorted[Math.floor(n * 0.95)];
+
+  // Special: MVO single best
+  if (data.max_sharpe) {
+    S.portfolios.conservative = data.min_variance || S.portfolios.conservative;
+    S.portfolios.balanced     = data.max_sharpe;
+    S.portfolios.aggressive   = S.portfolios.aggressive;
+  }
+
+  renderFrontierChart(data);
+}
+
+function selectPortfolio(type, el) {
+  document.querySelectorAll('.port-pill').forEach(p => p.classList.remove('active'));
+  el && el.classList.add('active');
+  S.selectedPort = type;
+  const p = S.portfolios[type];
+  if (!p) return;
+
+  // Metrics strip
+  document.getElementById('portMetrics').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <div class="metric-card gold" style="padding:10px 12px">
+        <div class="metric-label">Return</div>
+        <div class="metric-value" style="font-size:18px;color:var(--grn)">${fmt(p.return)}</div>
+      </div>
+      <div class="metric-card teal" style="padding:10px 12px">
+        <div class="metric-label">Risk</div>
+        <div class="metric-value" style="font-size:18px">${fmt(p.risk)}</div>
+      </div>
+      <div class="metric-card blue" style="padding:10px 12px">
+        <div class="metric-label">Sharpe</div>
+        <div class="metric-value" style="font-size:18px">${p.sharpe.toFixed(3)}</div>
+      </div>
+      <div class="metric-card" style="padding:10px 12px;--accent:var(--warn)">
+        <div class="metric-label">Stocks</div>
+        <div class="metric-value" style="font-size:18px">${Object.values(p.allocation||{}).filter(v=>v>0.01).length}</div>
+      </div>
+    </div>`;
+
+  renderAllocationPie(p);
+  renderAllocationBars(p);
+  fetchAndRenderRisk(p.weights);
+}
+
+function renderAllocationPie(p) {
+  const alloc = p.allocation || {};
+  const pairs = Object.entries(alloc).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
+  Plotly.newPlot('allocPie', [{
+    type: 'pie', labels: pairs.map(([k])=>k), values: pairs.map(([,v])=>v),
+    hole: 0.5, textinfo: 'percent', textfont: { size: 10 },
+    marker: { colors: COLORS, line: { color: '#07090f', width: 2 } },
+    hovertemplate: '<b>%{label}</b><br>%{percent:.1%}<extra></extra>',
+  }], { ...PLY, margin: { t: 8, r: 8, b: 8, l: 8 }, showlegend: false },
+  { responsive: true, displayModeBar: false });
+}
+
+function renderAllocationBars(p) {
+  const alloc = p.allocation || {};
+  const pairs = Object.entries(alloc).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('allocBars').innerHTML = pairs.map(([t,v],i) => `
+    <div class="alloc-item">
+      <span class="alloc-ticker" style="color:${COLORS[i%COLORS.length]}">${t}</span>
+      <div class="alloc-bar-wrap">
+        <div class="alloc-bar" style="width:${(v*100).toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></div>
+      </div>
+      <span class="alloc-pct">${(v*100).toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+/* ── Risk / Backtest Charts ────────────────────────────────────── */
+async function fetchAndRenderRisk(weights) {
+  if (!S.cacheKey) return;
+  const w = weights || (S.optResult?.portfolios?.[0]?.weights) || (S.optResult?.max_sharpe?.weights);
+  if (!w) return;
+
+  const data = await api('/api/portfolio-metrics', { cache_key: S.cacheKey, weights: w });
+  if (data.error) return;
+
+  document.getElementById('empty-risk').style.display = 'none';
+  document.getElementById('risk-content').style.display = 'block';
+
+  // Cards
+  document.getElementById('riskCards').innerHTML = [
+    { label:'Sharpe Ratio',  val: data.sharpe_ratio?.toFixed(3),  cls:'gold',  sub:'Risk-adjusted' },
+    { label:'Max Drawdown',  val: fmt(data.max_drawdown, true),   cls:'red',   sub:'Worst decline' },
+    { label:'VaR 95%',       val: fmt(data.var_95, true),         cls:'blue',  sub:'Daily loss limit' },
+    { label:'CVaR 95%',      val: fmt(data.cvar_95, true),        cls:'grn',   sub:'Expected shortfall' },
+    { label:'Sortino',       val: data.sortino_ratio?.toFixed(3), cls:'teal',  sub:'Downside-adj.' },
+    { label:'Calmar',        val: data.calmar_ratio?.toFixed(3),  cls:'gold',  sub:'Return / MDD' },
+    { label:'Win Rate',      val: fmt(data.win_rate, true),       cls:'grn',   sub:'Positive days' },
+    { label:'Total Return',  val: fmt(data.total_return, true),   cls:'blue',  sub:'Backtest period' },
+  ].map(c => `<div class="metric-card ${c.cls}">
+    <div class="metric-label">${c.label}</div>
+    <div class="metric-value" style="font-size:18px">${c.val || '—'}</div>
+    <div class="metric-sub">${c.sub}</div>
+  </div>`).join('');
+
+  // Cumulative returns
+  Plotly.newPlot('cumRetChart', [{
+    x: data.dates, y: data.cumulative_values.map(v => (v - 1) * 100),
+    type: 'scatter', mode: 'lines', name: 'Portfolio',
+    line: { color: '#f0a500', width: 2 },
+    fill: 'tozeroy', fillcolor: 'rgba(240,165,0,0.07)',
+    hovertemplate: '%{x}<br>Return: %{y:.2f}%<extra></extra>',
+  }], {
+    ...PLY,
+    xaxis: { ...PLY.xaxis, title: { text: '' } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Cumulative Return (%)', font: { size: 10 } } },
+  }, { responsive: true, displayModeBar: false });
+
+  // Return distribution
+  const dailyRets = data.cumulative_values.map((v,i,a) => i===0 ? 0 : (v/a[i-1]-1)*100).slice(1);
+  Plotly.newPlot('retDistChart', [{
+    x: dailyRets, type: 'histogram', nbinsx: 40, name: 'Daily Returns',
+    marker: { color: '#3b7dd8', opacity: 0.8 },
+  }, {
+    x: [data.var_95*100, data.var_95*100], y: [0, 100],
+    type: 'scatter', mode: 'lines', name: 'VaR 95%',
+    line: { color: '#f43f5e', width: 2, dash: 'dash' },
+  }], {
+    ...PLY, bargap: 0.05,
+    xaxis: { ...PLY.xaxis, title: { text: 'Daily Return (%)', font: { size: 10 } } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Frequency', font: { size: 10 } } },
+  }, { responsive: true, displayModeBar: false });
+}
+
+/* ── Comparison Charts ─────────────────────────────────────────── */
+function renderCompareCharts(data) {
+  const methods = ['nsga2','ga','mvo','random'];
+  const labels  = { nsga2: 'NSGA-II', ga: 'Gen. Algorithm', mvo: 'MVO', random: 'Random (Best)' };
+  const mcolors = { nsga2: '#00c9a7', ga: '#f0a500', mvo: '#3b7dd8', random: '#6b8099' };
+
+  const traces = [];
+
+  // Random scatter (baseline cloud)
+  if (data.random?.all_risks) {
+    traces.push({
+      x: data.random.all_risks.map(v=>v*100),
+      y: data.random.all_returns.map(v=>v*100),
+      mode: 'markers', type: 'scatter', name: 'Random (all)',
+      marker: { color: '#1a2332', size: 3, opacity: 0.6 },
+      hoverinfo: 'skip',
+    });
+  }
+
+  // MVO efficient frontier line
+  if (data.mvo?.frontier_risks) {
+    traces.push({
+      x: data.mvo.frontier_risks.map(v=>v*100),
+      y: data.mvo.frontier_returns.map(v=>v*100),
+      mode: 'lines', type: 'scatter', name: 'MVO Frontier',
+      line: { color: mcolors.mvo, width: 2, dash: 'dot' },
+    });
+  }
+
+  // NSGA-II Pareto front
+  if (data.nsga2?.pareto_risks) {
+    const pts = data.nsga2.pareto_risks.map((r,i)=>({r,ret:data.nsga2.pareto_returns[i]})).sort((a,b)=>a.r-b.r);
+    traces.push({
+      x: pts.map(p=>p.r*100), y: pts.map(p=>p.ret*100),
+      mode: 'lines+markers', type: 'scatter', name: 'NSGA-II Pareto',
+      line: { color: mcolors.nsga2, width: 2 },
+      marker: { size: 5 },
+    });
+  }
+
+  // Best portfolio markers
+  methods.forEach(m => {
+    if (!data[m] || data[m].error || data[m].risk == null) return;
+    traces.push({
+      x: [data[m].risk*100], y: [data[m].return*100],
+      mode: 'markers+text', type: 'scatter', name: labels[m],
+      text: [labels[m]], textposition: 'top center', textfont: { size: 10, color: mcolors[m] },
+      marker: { color: mcolors[m], size: 14, symbol: 'star', line: { color: '#fff', width: 1 } },
+      hovertemplate: `<b>${labels[m]}</b><br>Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>`,
+    });
+  });
+
+  Plotly.newPlot('cmpFrontierChart', traces, {
+    ...PLY,
+    xaxis: { ...PLY.xaxis, title: { text: 'Risk / Volatility (%)', font: { size: 11 } } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Return (%)',             font: { size: 11 } } },
+  }, { responsive: true, displayModeBar: false });
+
+  // Bar chart comparison
+  const metrics = ['annualized_return','sharpe_ratio','sortino_ratio','calmar_ratio'];
+  const mlabels = ['Ann. Return','Sharpe','Sortino','Calmar'];
+  const barTraces = methods.map(m => ({
+    name: labels[m],
+    x: mlabels,
+    y: metrics.map(k => data[m]?.[k] ?? 0),
+    type: 'bar',
+    marker: { color: mcolors[m] },
+    hovertemplate: '<b>'+labels[m]+'</b><br>%{x}: %{y:.3f}<extra></extra>',
+  }));
+
+  Plotly.newPlot('cmpBarChart', barTraces, {
+    ...PLY, barmode: 'group',
+    xaxis: { ...PLY.xaxis, tickfont: { size: 11 } },
+    yaxis: { ...PLY.yaxis, title: { text: 'Value', font: { size: 10 } } },
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderCompareTable(data) {
+  const methods = ['nsga2','ga','mvo','random'];
+  const labels  = { nsga2: 'NSGA-II', ga: 'Genetic Algorithm', mvo: 'MVO (Max Sharpe)', random: 'Random (Best)' };
+
+  const rows = methods.map(m => {
+    const d = data[m];
+    if (!d || d.error) return `<tr><td>${labels[m]}</td><td colspan="7" style="color:var(--txt3)">Error / N/A</td></tr>`;
+
+    const best = ['nsga2','ga','mvo','random'].reduce((b, k) => {
+      if (!data[k] || data[k].error) return b;
+      return { sharpe: Math.max(b.sharpe, data[k].sharpe_ratio || 0) };
+    }, { sharpe: -Infinity }).sharpe;
+
+    const isWinner = d.sharpe_ratio && Math.abs(d.sharpe_ratio - best) < 0.001;
+
+    return `<tr>
+      <td><span style="color:${isWinner?'var(--gold)':'var(--txt)'};font-weight:${isWinner?700:400}">${labels[m]}${isWinner?' ◆':''}</span></td>
+      <td class="${d.annualized_return>0?'val-pos':'val-neg'}">${fmt(d.annualized_return)}</td>
+      <td>${fmt(d.annualized_volatility)}</td>
+      <td class="${isWinner?'winner':''}">${d.sharpe_ratio?.toFixed(3)||'—'}</td>
+      <td>${d.sortino_ratio?.toFixed(3)||'—'}</td>
+      <td class="val-neg">${fmt(d.max_drawdown)}</td>
+      <td class="val-neg">${fmt(d.var_95)}</td>
+      <td>${fmt(d.win_rate)}</td>
+    </tr>`;
+  });
+
+  document.querySelector('#cmpTable tbody').innerHTML = rows.join('');
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════════ */
+loadStocks();
+
+// Initialise range styles
+document.querySelectorAll('.sb-range').forEach(updateRangeStyle);
+
+// Init usePred checkbox style
+const cb = document.getElementById('usePred');
+cb.style.background = 'var(--gold)'; cb.style.borderColor = 'var(--gold)';
+</script>
+</body>
+</html>
